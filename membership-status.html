@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#06281f">
+<title>Membership status — Ayush Menat Foundation</title>
+<style>
+:root{--green:#0b5d43;--forest:#06281f;--gold:#d9a93b;--gold2:#f0cf7a;--ivory:#fbf7ee;--ink:#10231c;--muted:#5a6b63}
+*{box-sizing:border-box}body{margin:0;background:#f3ecda;color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{width:min(980px,calc(100% - 32px));margin:34px auto}.panel{background:#fff;border:1px solid #e8dfcb;border-radius:20px;padding:24px;box-shadow:0 15px 40px #06281f14}
+h1,h2{font-family:Georgia,'Times New Roman',serif;color:var(--forest)}h1{font-size:clamp(1.7rem,4vw,2.5rem);margin:0 0 8px}p{color:var(--muted)}
+.status{display:inline-block;background:#fff3cf;border:1px solid var(--gold);border-radius:99px;padding:6px 14px;font-weight:800;color:#604400}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:99px;padding:12px 20px;background:var(--green);color:white;text-decoration:none;font:700 1rem system-ui;cursor:pointer}.btn.secondary{background:white;color:var(--green);outline:1px solid var(--green)}
+.certificate{position:relative;overflow:hidden;isolation:isolate;width:100%;aspect-ratio:297/210;min-height:510px;margin:24px auto;background:var(--ivory);color:var(--forest);display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,5vw,62px);border:10px double var(--gold);outline:1px solid #a87d24;outline-offset:-20px;box-shadow:0 20px 55px #06281f2b;text-align:center}
+.certificate::before{content:"";position:absolute;inset:16px;border:1px solid #c8a951;pointer-events:none;z-index:-1}
+.certificate::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;border:1px solid #d9a93b30;top:50%;left:50%;transform:translate(-50%,-50%);z-index:-1}
+.cert-head{display:flex;align-items:center;justify-content:center;gap:14px}.cert-logo{width:72px;height:72px;object-fit:contain}.ngo{font:700 clamp(1.1rem,2.4vw,2rem) Georgia,serif;letter-spacing:.04em}
+.cert-eyebrow{color:#8a6a3d;letter-spacing:.18em;text-transform:uppercase;font-size:.72rem;font-weight:800;margin-top:8px}.cert-state{color:#8a6a3d;font-weight:800;letter-spacing:.12em;font-size:.72rem;margin-top:8px}.cert-state.official{color:var(--green)}.cert-title{font:700 clamp(1.45rem,3.8vw,3rem) Georgia,serif;letter-spacing:.08em;margin:8px 0;color:var(--forest)}
+.present{font:italic 1rem Georgia,serif;color:#58665d}.member-name{font:700 clamp(1.5rem,4vw,3rem) Georgia,serif;color:#8a6720;margin:6px auto 10px;padding-bottom:8px;border-bottom:1px solid #d9a93b;width:min(78%,640px);overflow-wrap:anywhere}
+.cert-copy{font:1rem/1.7 Georgia,serif}.cert-meta{display:flex;justify-content:space-around;gap:16px;flex-wrap:wrap;margin:12px auto}.cert-meta b{display:block;color:var(--forest)}.cert-signatures{display:flex;justify-content:space-between;align-items:end;gap:30px;text-align:center;margin-top:12px}
+.sign{width:30%;border-top:1px solid #92712d;padding-top:8px;font-size:.83rem}.seal{width:88px;height:88px;border:1px dashed #a1844b;border-radius:50%;display:grid;place-items:center;font-size:.65rem;letter-spacing:.08em;color:#7a6844}
+.verify{font-size:.68rem;color:#59665e;overflow-wrap:anywhere}.qr-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}.qr-code{width:80px;height:80px;background:#fff;padding:3px}.qr-code img,.qr-code canvas{width:74px!important;height:74px!important}.watermark{display:none;position:absolute;inset:0;align-items:center;justify-content:center;transform:rotate(-25deg);color:#aa241d20;font-size:clamp(1.7rem,5vw,4.2rem);font-weight:900;line-height:1.2;pointer-events:none}
+.pending .watermark,.revoked .watermark{display:flex}.revoked .watermark{color:#aa241d52}.pending .member-name,.revoked .member-name{color:#68756f}
+.hidden{display:none!important}.error{background:#fff0ed;color:#8b2118;padding:14px;border-radius:10px}.note{font-size:.86rem}
+@media(max-width:640px){.certificate{aspect-ratio:auto;min-height:640px;padding:28px 20px;border-width:7px;outline-offset:-15px}.cert-signatures{gap:10px}.seal{width:68px;height:68px}.sign{width:35%}.cert-logo{width:55px;height:55px}}
+@page{size:A4 landscape;margin:0}
+@media print{
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{width:297mm;margin:0}.panel,.screen-only{display:none!important}
+  .certificate{width:297mm;height:210mm;min-height:0;aspect-ratio:auto;margin:0;padding:16mm 18mm;border:3mm double var(--gold);outline-offset:-6mm;box-shadow:none;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="panel screen-only">
+    <h1>Membership status</h1>
+    <p id="statusText">Checking your application…</p>
+    <div id="statusBadge" class="status hidden"></div>
+    <p id="statusHint" class="note"></p>
+    <div class="actions">
+      <a class="btn secondary" href="#certificate" id="viewButton">View certificate preview</a>
+      <button class="btn hidden" id="downloadButton" type="button">Download Certificate as PDF</button>
+      <button class="btn secondary hidden" id="printButton" type="button">Print Certificate</button>
+    </div>
+    <p id="pdfHint" class="note hidden">In the print dialog, choose “Save as PDF” to download a printable A4 landscape certificate.</p>
+    <div id="error" class="error hidden" role="alert"></div>
+  </section>
+
+  <article id="certificate" class="certificate pending hidden" aria-label="Membership certificate preview">
+    <div class="watermark">PENDING VERIFICATION<br>NOT AN OFFICIAL MEMBERSHIP CERTIFICATE</div>
+    <header>
+      <div class="cert-head">
+        <img class="cert-logo" src="assets/logo-emblem.png" alt="Ayush Menat Foundation logo">
+        <div class="ngo" id="ngoName">Ayush Menat Foundation</div>
+      </div>
+      <div class="cert-eyebrow">Service · Community · Commitment</div>
+      <h2 class="cert-title">CERTIFICATE OF MEMBERSHIP</h2>
+      <div class="cert-state" id="certificateState">PENDING — APPLICATION PREVIEW ONLY</div>
+      <div class="present">This is to certify that</div>
+    </header>
+    <section>
+      <div class="member-name" id="memberName">Applicant name</div>
+      <div class="cert-copy">is recognized as a <b id="memberCategory">General Member</b> of the foundation,<br>
+        in appreciation of their commitment to community welfare and service.</div>
+      <div class="cert-meta">
+        <div>Membership ID<b id="memberId">Not issued</b></div>
+        <div>Certificate no.<b id="certificateNumber">Not issued</b></div>
+        <div>Issue date<b id="issueDate">Pending approval</b></div>
+        <div>Contribution<b id="contribution">—</b></div>
+      </div>
+      <div class="qr-row"><div class="qr-code" id="qrCode" aria-label="Certificate verification QR code"></div><span class="verify">Scan to verify this certificate</span></div>
+    </section>
+    <footer>
+      <div class="cert-signatures">
+        <div class="sign">Authorized signature<br><b id="founderName">Mahendra Menat (M S)</b></div>
+        <div class="seal">OFFICIAL<br>SEAL AREA<br>(to be affixed)</div>
+        <div class="sign">Foundation location<br><b id="founderLocation">Navaghara, Meghraj, Aravalli, Gujarat</b></div>
+      </div>
+      <div class="verify" id="verificationText"></div>
+    </footer>
+  </article>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+'use strict';
+const params=new URLSearchParams(location.search),token=params.get('token');
+const $=selector=>document.querySelector(selector);
+function showError(message){$('#error').textContent=message;$('#error').classList.remove('hidden');$('#statusText').textContent='Membership status is unavailable.';}
+function displayDate(value){
+  if(!value)return 'Pending approval';
+  const date=new Date(value.slice(0,10)+'T12:00:00');
+  return Number.isNaN(date.getTime())?value:date.toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric'});
+}
+async function loadStatus(){
+  if(!token||!/^[a-f0-9]{64}$/.test(token)){showError('This status link is missing or invalid. Use the private link shared after submitting your application.');return;}
+  try{
+    const response=await fetch('membership-api.php?action=status',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({token})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Could not retrieve membership status.');
+    $('#statusBadge').textContent=data.status_label;
+    $('#statusBadge').classList.remove('hidden');
+    $('#statusText').textContent=`Application for ${data.full_name}`;
+    $('#ngoName').textContent=data.ngo_name;
+    $('#memberName').textContent=data.full_name;
+    $('#memberCategory').textContent=data.category;
+    $('#contribution').textContent=`₹${Number(data.contribution_amount).toLocaleString('en-IN')}`;
+    $('#founderName').textContent=data.founder_name;
+    $('#founderLocation').textContent=data.founder_location_gu;
+    const issued=data.status==='certificate_issued';
+    const revoked=data.status==='suspended';
+    $('#certificate').classList.toggle('pending',!issued&&!revoked);
+    $('#certificate').classList.toggle('revoked',revoked);
+    $('#certificate').classList.remove('hidden');
+    if(issued){
+      $('#certificateState').textContent='OFFICIAL MEMBERSHIP CERTIFICATE · ADMINISTRATIVELY VERIFIED';
+      $('#certificateState').classList.add('official');
+      $('#memberId').textContent=data.member_id;
+      $('#certificateNumber').textContent=data.certificate_number;
+      $('#issueDate').textContent=displayDate(data.issued_at);
+      $('#statusHint').textContent='Your payment was verified and administration issued this official membership certificate.';
+      $('#downloadButton').classList.remove('hidden');
+      $('#printButton').classList.remove('hidden');
+      $('#pdfHint').classList.remove('hidden');
+      const verifyUrl=new URL('certificate-verification.html',location.href);
+      verifyUrl.searchParams.set('certificate',data.certificate_number);
+      $('#verificationText').textContent='Verify this certificate: '+verifyUrl.href;
+      if(window.QRCode)new QRCode($('#qrCode'),{text:verifyUrl.href,width:148,height:148,colorDark:'#06281f',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      else $('#qrCode').textContent='QR unavailable';
+    }else if(revoked){
+      $('#certificateState').textContent='REVOKED — THIS CERTIFICATE IS NO LONGER VALID';
+      $('#certificateState').classList.remove('official');
+      $('#memberId').textContent=data.member_id||'Issued ID on record';
+      $('#certificateNumber').textContent=data.certificate_number||'Revoked';
+      $('#issueDate').textContent=displayDate(data.issued_at);
+      $('#statusHint').textContent='Administration has suspended this membership and certificate verification is disabled.';
+      $('#verificationText').textContent='This membership certificate has been revoked.';
+    }else{
+      $('#certificateState').textContent='PENDING VERIFICATION — NOT AN OFFICIAL MEMBERSHIP CERTIFICATE';
+      $('#certificateState').classList.remove('official');
+      $('#memberId').textContent='Not issued';
+      $('#issueDate').textContent='Pending approval';
+      $('#statusHint').textContent='This is only an application preview. Do not represent it as proof of membership. Administration must verify payment, approve the application, and issue the certificate before an official ID or certificate exists.';
+      $('#verificationText').textContent='No membership ID or official certificate has been issued.';
+    }
+    $('#viewButton').textContent=issued?'View Certificate':revoked?'View Revoked Certificate':'View Pending Preview';
+  }catch(error){showError(error instanceof Error?error.message:'Could not retrieve membership status.');}
+}
+$('#downloadButton').addEventListener('click',()=>window.print());
+$('#printButton').addEventListener('click',()=>window.print());
+loadStatus();
+</script>
+</body>
+</html>

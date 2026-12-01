@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#06281f">
+<title>Certificate verification — Ayush Menat Foundation</title>
+<style>
+:root{--green:#0b5d43;--forest:#06281f;--gold:#d9a93b;--ivory:#fbf7ee;--ink:#10231c;--muted:#5a6b63}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f3ecda;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(560px,100%);background:#fff;border:1px solid #e8dfcb;border-radius:20px;padding:clamp(22px,6vw,38px);box-shadow:0 18px 50px #06281f1a;text-align:center}
+.brand{font:700 1.4rem Georgia,serif;color:var(--forest)}h1{font:700 1.7rem Georgia,serif;color:var(--forest);margin:22px 0 8px}
+.badge{display:inline-block;border-radius:99px;padding:7px 14px;font-weight:850;font-size:.8rem;background:#fff0ed;color:#8b2118}
+.badge.valid{background:#e8f4ec;color:#17633e}.details{margin-top:22px;text-align:left;border-top:1px solid #e7e2d6}.details div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #e7e2d6}.details span{color:var(--muted)}.error{color:#8b2118}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Ayush Menat Foundation</div>
+  <h1>Certificate verification</h1>
+  <p id="message">Checking the certificate against the foundation's membership records…</p>
+  <div id="badge" class="badge">CHECKING</div>
+  <div id="details" class="details" hidden></div>
+</main>
+<script>
+'use strict';
+const certificate=new URLSearchParams(location.search).get('certificate');
+const $=selector=>document.querySelector(selector);
+function displayDate(value){
+  if(!value)return '—';
+  const date=new Date(value.slice(0,10)+'T12:00:00');
+  return Number.isNaN(date.getTime())?value:date.toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric'});
+}
+async function verify(){
+  if(!certificate||certificate.length>40){$('#badge').textContent='INVALID';$('#message').textContent='A valid certificate number is required.';return;}
+  try{
+    const url=new URL('membership-api.php',location.href);
+    url.searchParams.set('action','verify');url.searchParams.set('member_id',certificate);
+    const response=await fetch(url,{headers:{'Accept':'application/json'}});
+    const data=await response.json();
+    if(data.revoked){
+      $('#badge').textContent='REVOKED';$('#message').textContent='This certificate has been revoked and is not valid.';
+      return;
+    }
+    if(!response.ok||!data.verified){
+      $('#badge').textContent='NOT VERIFIED';$('#message').textContent=data.error||'No active certificate matches this number.';
+      return;
+    }
+    $('#badge').textContent='VALID · CERTIFICATE ISSUED';$('#badge').classList.add('valid');
+    $('#message').textContent='This certificate matches an active record in the foundation membership register.';
+    const details=$('#details');details.hidden=false;
+    [[ 'Certificate number',data.certificate_number ],[ 'Membership ID',data.member_id ],[ 'Member',data.full_name ],[ 'Category',data.category ],[ 'Issue date',displayDate(data.issued_at) ]].forEach(([label,value])=>{
+      const row=document.createElement('div'),name=document.createElement('span'),content=document.createElement('b');
+      name.textContent=label;content.textContent=value||'—';row.append(name,content);details.append(row);
+    });
+  }catch{
+    $('#badge').textContent='UNAVAILABLE';$('#message').textContent='Verification could not be completed. Please try again later.';
+  }
+}
+verify();
+</script>
+</body>
+</html>
