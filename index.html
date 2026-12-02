@@ -953,11 +953,11 @@ $('#memberForm').addEventListener('submit',async e=>{
       })
     });
     application=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(application.error||'Membership backend unavailable. Deploy this site to PHP/MySQL hosting and complete the backend setup before accepting applications.');
-    if(!application.token) throw new Error('Membership backend unavailable. Deploy the site to configured PHP/MySQL hosting before accepting membership applications.');
+    if(!response.ok) throw new Error(application.error||'Membership backend unavailable. Configure the Vercel/Neon membership backend before accepting applications.');
+    if(!application.token) throw new Error('Membership backend unavailable. Deploy the site with its configured Vercel/Neon backend before accepting membership applications.');
   }catch(error){
     const detail=error instanceof Error?error.message:'';
-    submitErr.textContent=detail&&detail!=='Failed to fetch'?detail:'Could not connect to membership service. Deploy the site to configured PHP/MySQL hosting, then try again.';
+    submitErr.textContent=detail&&detail!=='Failed to fetch'?detail:'Could not connect to membership service. Check the Vercel deployment and Neon database configuration, then try again.';
     submitErr.classList.add('show');
     submit.disabled=false;
     return;

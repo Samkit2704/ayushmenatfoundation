@@ -3,15 +3,17 @@
 Files
 - `index.html` — the main website (HTML + CSS + JS, one file)
 - `assets/` — logo, founder photo, UPI QR image, favicon
-- `membership-api.php` — server-side applications, member status, verification and admin actions
-- `membership-admin.php` — authenticated administration interface
+- `admin.html` — Vercel-compatible administrator interface (`/admin`)
+- `api/membership.js` — Vercel serverless API for applications, status, verification and admin actions
+- `vercel-schema.sql` — PostgreSQL schema for the Vercel/Neon membership backend
+- `membership-api.php` and `membership-admin.php` — legacy PHP/MySQL backend, for PHP-capable hosting
 - `membership-status.html` — applicant status and certificate/preview portal
 - `certificate-verification.html` — public certificate validity lookup
-- `membership-schema.sql` — MySQL schema
+- `membership-schema.sql` — legacy PHP/MySQL schema
 - `membership-dashboard-migration.sql` — migration for databases created from the earlier membership schema
 - `membership-config.example.php` — private database/admin configuration template
 
-Open `index.html` in a browser to preview the static design (internet needed for fonts and GSAP animations). Membership submission, admin verification and official certificate issue work only after deploying the PHP/MySQL backend described below.
+Open `index.html` in a browser to preview the static design (internet needed for fonts and GSAP animations). The live membership backend must be configured before applications, admin verification and official certificate issue can work.
 
 ## 1. Change name, phone, email, links
 Open `index.html` and edit the **CONFIG** block near the top (search for `CONFIG`).
@@ -52,27 +54,37 @@ Requires a registered entity + KYC with the provider, and a small backend (a gat
 5. Set `PAYMENT_GATEWAY: { enabled:true, provider:"Razorpay" }` in CONFIG — this switches the status badge to Active.
 Do not enable it until steps 2–4 truly work.
 
-## 4. Membership administration and certificates
-Membership registration, admin approval, unique IDs and official certificates require PHP and MySQL. The application stores applicant details in the configured database. The site does not store or fake payment success: staff must independently confirm payment before approval.
+## 4. Membership administration and certificates on Vercel
+The Vercel implementation uses a Node serverless function and Neon PostgreSQL. It does not execute the legacy PHP files. Applicant payment is never assumed successful: an administrator must independently confirm receipt before approving a member or issuing an official certificate.
 
-1. Use cPanel with PHP 8.1+ and PDO MySQL, and enable HTTPS. Static-only hosts such as Netlify Drop cannot run this membership backend.
-2. In cPanel, create a MySQL database and user, grant the user access, and import `membership-schema.sql`. If you already created the original membership table, import `membership-dashboard-migration.sql` instead to add dashboard log tables and the rejected/suspended states.
-3. Copy `membership-config.example.php` to `membership-config.php`. Fill in the database name/user/password and NGO/founder details. Generate an admin password hash with `php -r "echo password_hash('your-long-password', PASSWORD_DEFAULT), PHP_EOL;"` and paste it into the config. Keep `membership-config.php` private; `.htaccess` denies web access to it.
-4. Configure both `MEMBERSHIP_ADMIN_EMAIL` and `MEMBERSHIP_ADMIN_PASSWORD_HASH` in the private config. Upload the complete website folder, including `membership-api.php`, `membership-admin.php`, `membership-status.html`, `membership-schema.sql`, `.htaccess`, and `assets/`. Keep the actual `membership-config.php` on the host only; do not share or commit it.
-5. Open `/membership-admin.php` over HTTPS. The dashboard contains live statistics and filters for membership records, plus a membership audit log. Admin workflow: set payment pending → independently confirm payment → approve membership (assigns the unique ID) → issue certificate. Only then can the applicant view the official certificate.
-6. Applicants receive a private status link after submitting; anyone with that link can view the application status, so applicants should not post or forward it publicly. Before issue, the portal shows a prominent pending-only preview with no membership ID. The issued A4 landscape certificate can be printed; choose “Save as PDF” in the browser print dialog. No signature or seal is fabricated. Certificate number and member ID are generated server-side. The certificate displays a QR code and public verification URL; public verification reveals only certificate/member IDs, name, category and issue date.
-7. Protect the admin password, use HTTPS, keep PHP/MySQL updated, and restrict administrator access at the hosting layer if possible. Back up the membership database securely.
+1. Connect this project/repository to Vercel and select the project root containing `vercel.json`, `package.json`, and `api/`.
+2. Create a Neon PostgreSQL database. In its SQL editor, run `vercel-schema.sql` once.
+3. In **Vercel → Project → Settings → Environment Variables**, set the following for the deployment environments you use:
+   - `DATABASE_URL` — the Neon connection string; keep it private.
+   - `ADMIN_EMAIL` — the administrator sign-in email.
+   - `ADMIN_PASSWORD_HASH` — a `scrypt$<salt>$<hash>` password hash, not the plain password. Generate it locally with Node:
 
-The admin password is stored as a password hash in the private PHP config. PHP sessions use HttpOnly/SameSite cookies, CSRF tokens, an idle timeout and HTTPS-only admin sign-in; failed attempts are rate-limited per client IP using a one-way hash. This is a small cPanel workflow, not a payment processor or a substitute for host-level access controls and database backups.
+     ```powershell
+     node -e 'const c=require("node:crypto"),r=require("node:readline").createInterface({input:process.stdin,output:process.stdout});r.question("Admin password: ",p=>{const s=c.randomBytes(16),h=c.scryptSync(p,s,64,{N:16384,r:8,p:1}).toString("base64url");console.log("scrypt$"+s.toString("base64url")+"$"+h);r.close()})'
+     ```
 
-The admin dashboard currently connects only to membership applications, member approvals, certificates and their audit records. Donation inquiries, volunteer inquiries and contact forms still hand off through WhatsApp and are not stored in the database; the dashboard labels those modules **Not connected** rather than showing invented data. Multi-admin roles, password reset, CMS publishing and donation/volunteer/contact management are not implemented in this deployment.
+     Enter a long, unique password locally, then copy only the generated hash into Vercel.
+   - `ADMIN_SESSION_SECRET` — a unique random signing key, generated locally with `node -p 'require("node:crypto").randomBytes(32).toString("base64url")'`.
+   - Optional display settings: `NGO_NAME`, `FOUNDER_NAME`, `FOUNDER_NAME_GU`, `FOUNDER_LOCATION_GU`.
+4. Save the variables and redeploy. Open `https://<your-domain>/admin` to sign in. Existing `/membership-admin.php` links are rewritten to the same Vercel admin page.
+5. Test a membership application, its private status link, and certificate verification. Check the applicant flow and admin actions over HTTPS. The admin workflow is: mark payment pending → independently verify payment → approve (assigns the unique member ID) → issue certificate. Only an issued certificate is official.
+
+The admin session uses a signed HttpOnly/Secure/SameSite cookie and CSRF token; failed sign-in attempts are rate-limited. Never put database credentials, password hashes, or signing secrets in HTML or commit them to GitHub. The Vercel admin currently manages membership records and their audit log only. Donation inquiries, volunteer inquiries and contact messages are not saved in this database; their dashboard modules are clearly marked **Not connected**. This is not a payment processor and does not provide multi-admin roles, password reset, or website CMS editing.
+
+Applicants receive a private status link after submitting; anyone with that link can view the application status, so it should not be shared publicly. Before issue, the portal shows a prominent pending-only preview with no membership ID. The issued A4 landscape certificate can be printed or saved as PDF. No signature or seal is fabricated. Public verification reveals certificate/member IDs, name, category and issue date.
+
+### Legacy PHP/MySQL hosting
+If deploying on PHP-capable cPanel instead, use `membership-schema.sql`, `membership-config.example.php`, `membership-api.php` and `membership-admin.php`. Configure the private PHP config and database as required by that host, then use `/membership-admin.php`. Do not upload real credentials to GitHub. Do not mix the PHP/MySQL schema with the Vercel/Neon schema.
 
 ## 5. Publish
-For the membership backend, use PHP/MySQL-capable hosting and upload the whole folder. For a static-only preview without backend membership submissions, upload only the static website and assets:
-- **Netlify**: drag-and-drop the folder at app.netlify.com/drop
-- **Cloudflare Pages / GitHub Pages / Vercel**: connect a repo or upload the folder
-- **Shared hosting (cPanel)**: upload into `public_html`, create the database/config above, and enable HTTPS.
-Then connect your domain in the host's settings.
+For Vercel, connect the GitHub repository and deploy the project root. Add the Neon and administrator environment variables above before expecting membership submissions or the admin dashboard to work. Vercel serves the static site and runs `api/membership.js`; it does not run `.php` files.
+
+For static-only previews, upload the website and assets to a static host. Membership applications, admin verification and certificate issuance require a configured backend; an unconfigured static site cannot securely provide those features.
 
 ## Notes
 - Donation and volunteer forms only prepare WhatsApp messages. Membership applications are stored in the configured MySQL database and coordinated via WhatsApp.

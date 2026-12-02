@@ -9,3 +9,5 @@ membership-config.php
 .idea/
 Thumbs.db
 Desktop.ini
+node_modules/
+.vercel/
